@@ -1,4 +1,3 @@
-
 require("dotenv").config();
 
 const express = require("express");
@@ -52,14 +51,24 @@ function createAuthClient() {
   });
 }
 
-app.use(helmet());
+// SECURITY: Allow external scripts from this site only.
+// Inline scripts and inline event handlers remain blocked.
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+        scriptSrc: ["'self'"],
+        scriptSrcAttr: ["'none'"]
+      }
+    }
+  })
+);
+
 app.use(express.json({ limit: "20kb" }));
 app.use(cookieParser());
 
 app.use(express.static(path.join(__dirname, "public")));
-
-// If index.html is in the project root instead of public,
-// change the static path above to __dirname.
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -148,8 +157,6 @@ async function checkPlatformBan(userId) {
 }
 
 // AUTHENTICATION
-// Verify session cookies and refresh expired access tokens.
-
 async function authenticate(req, res, next) {
   try {
     const auth = createAuthClient();
@@ -241,7 +248,6 @@ async function requireLobbyHost(req, res, next) {
 }
 
 // SIGN UP
-
 app.post("/api/auth/signup", authLimiter, async (req, res) => {
   try {
     const { username, email, password } = req.body;
@@ -290,7 +296,6 @@ app.post("/api/auth/signup", authLimiter, async (req, res) => {
 });
 
 // LOGIN
-
 app.post("/api/auth/login", authLimiter, async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -326,7 +331,6 @@ app.post("/api/auth/login", authLimiter, async (req, res) => {
       });
     }
 
-    // Successful login reactivates a deactivated account.
     const { error: updateError } = await db
       .from("profiles")
       .update({
@@ -354,14 +358,12 @@ app.post("/api/auth/login", authLimiter, async (req, res) => {
 });
 
 // LOG OUT
-
 app.post("/api/auth/logout", authenticate, async (req, res) => {
   clearSessionCookies(res);
   res.json({ success: true });
 });
 
 // CURRENT USER
-
 app.get("/api/auth/me", authenticate, (req, res) => {
   res.json({
     user: {
@@ -372,7 +374,6 @@ app.get("/api/auth/me", authenticate, (req, res) => {
 });
 
 // CREATE LOBBY
-
 app.post("/api/lobbies/create", authenticate, async (req, res) => {
   try {
     const { adminCode, categoryId, customTopic } = req.body;
@@ -404,8 +405,8 @@ app.post("/api/lobbies/create", authenticate, async (req, res) => {
     if (
       category.name === "Custom Topics" &&
       (typeof customTopic !== "string" ||
-       customTopic.trim().length < 3 ||
-       customTopic.trim().length > 100)
+        customTopic.trim().length < 3 ||
+        customTopic.trim().length > 100)
     ) {
       return res.status(400).json({
         error: "Enter a custom topic between 3 and 100 characters."
@@ -415,7 +416,6 @@ app.post("/api/lobbies/create", authenticate, async (req, res) => {
     let lobby;
     let error;
 
-    // Retry if a randomly generated code happens to collide.
     for (let attempt = 0; attempt < 3; attempt++) {
       const code = makeLobbyCode();
 
@@ -457,7 +457,6 @@ app.post("/api/lobbies/create", authenticate, async (req, res) => {
 });
 
 // JOIN QUEUE
-
 app.post("/api/lobbies/join", authenticate, async (req, res) => {
   try {
     const { code } = req.body;
@@ -537,7 +536,6 @@ app.post("/api/lobbies/join", authenticate, async (req, res) => {
 });
 
 // LEAVE QUEUE
-
 app.post("/api/lobbies/leave", authenticate, async (req, res) => {
   try {
     const { lobbyId } = req.body;
@@ -562,7 +560,6 @@ app.post("/api/lobbies/leave", authenticate, async (req, res) => {
 });
 
 // VIEW QUEUE — HOST ONLY
-
 app.get(
   "/api/lobbies/:id/queue",
   authenticate,
@@ -586,7 +583,6 @@ app.get(
 );
 
 // SELECT PARTICIPANT
-
 app.post(
   "/api/lobbies/:id/select",
   authenticate,
@@ -661,7 +657,6 @@ app.post(
 );
 
 // MUTE PARTICIPANT
-
 app.post(
   "/api/lobbies/:id/mute",
   authenticate,
@@ -697,7 +692,6 @@ app.post(
 );
 
 // KICK PARTICIPANT AND PREVENT REJOINING QUEUE
-
 app.post(
   "/api/lobbies/:id/kick",
   authenticate,
@@ -739,7 +733,6 @@ app.post(
 );
 
 // PERMANENT PLATFORM BAN
-
 app.post(
   "/api/lobbies/:id/permanent-ban",
   authenticate,
@@ -786,7 +779,6 @@ app.post(
 );
 
 // SEND DEBATE MESSAGE
-
 app.post(
   "/api/debates/:id/messages",
   authenticate,
@@ -858,7 +850,6 @@ app.post(
 );
 
 // READ DEBATE MESSAGES
-
 app.get(
   "/api/debates/:id/messages",
   authenticate,
@@ -897,7 +888,6 @@ app.get(
 );
 
 // END DEBATE
-
 app.post(
   "/api/debates/:id/end",
   authenticate,
@@ -937,7 +927,6 @@ app.post(
 );
 
 // CLOSE LOBBY
-
 app.post(
   "/api/lobbies/:id/close",
   authenticate,
@@ -959,7 +948,6 @@ app.post(
 );
 
 // HEALTH CHECK
-
 app.get("/api/health", (req, res) => {
   res.json({
     status: "online",
@@ -968,7 +956,6 @@ app.get("/api/health", (req, res) => {
 });
 
 // FALLBACK ERROR HANDLER
-
 app.use((err, req, res, next) => {
   console.error(err);
   res.status(500).json({
