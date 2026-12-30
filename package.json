@@ -11,8 +11,10 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.0.0",
+    "cookie-parser": "^1.4.7",
     "dotenv": "^16.4.0",
     "express": "^5.0.0",
+    "express-rate-limit": "^8.0.0",
     "helmet": "^8.0.0"
   }
 }
