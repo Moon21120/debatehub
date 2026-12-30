@@ -1,0 +1,175 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101014">
+  <title>DebateHub — Debate. Discuss. Defend.</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+
+  <header class="navbar">
+    <a href="#" class="logo">DEBATE<span>HUB</span></a>
+
+    <nav>
+      <a href="#categories">Categories</a>
+      <a href="#how">How it works</a>
+    </nav>
+
+    <div class="nav-actions" id="navActions">
+      <button class="button secondary" onclick="showAuth('login')">Log in</button>
+      <button class="button primary" onclick="showAuth('signup')">Sign up</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="eyebrow">A PLACE FOR OPEN DISCUSSION</div>
+      <h1>Every opinion<br>deserves an <span>argument.</span></h1>
+      <p>
+        Enter the debate. Defend your position.
+        Challenge ideas and hear different perspectives.
+      </p>
+
+      <div class="hero-actions">
+        <button class="button primary large" onclick="showAuth('signup')">
+          Create account →
+        </button>
+        <a href="#join" class="button secondary large">Join a lobby</a>
+      </div>
+      <div class="hero-note">Real people. Real discussions. Respectful disagreements.</div>
+    </section>
+
+    <section class="content-section" id="join">
+      <div class="section-heading">
+        <div class="eyebrow">GET STARTED</div>
+        <h2>Enter the discussion.</h2>
+        <p>Already have a lobby code? Enter it below.</p>
+      </div>
+
+      <div class="join-card">
+        <label for="lobbyCode">LOBBY INVITATION CODE</label>
+        <div class="input-row">
+          <input id="lobbyCode" placeholder="Enter your lobby code"
+                 autocomplete="off">
+          <button class="button primary" onclick="joinLobby()">Join lobby</button>
+        </div>
+        <p class="message" id="joinMessage"></p>
+      </div>
+    </section>
+
+    <section class="content-section" id="categories">
+      <div class="section-heading">
+        <div class="eyebrow">EXPLORE DISCUSSIONS</div>
+        <h2>Choose a topic.</h2>
+        <p>Different perspectives. Different arguments.</p>
+      </div>
+
+      <div class="category-grid">
+        <article class="category-card">
+          <span>01</span><h3>Politics</h3>
+          <p>Government, policies and political ideas.</p>
+        </article>
+        <article class="category-card">
+          <span>02</span><h3>Abortion</h3>
+          <p>Ethics, rights and differing perspectives.</p>
+        </article>
+        <article class="category-card">
+          <span>03</span><h3>LGBTQ+</h3>
+          <p>Identity, rights and social issues.</p>
+        </article>
+        <article class="category-card">
+          <span>04</span><h3>Religion</h3>
+          <p>Beliefs, philosophy and faith.</p>
+        </article>
+        <article class="category-card">
+          <span>05</span><h3>Technology</h3>
+          <p>AI, innovation and the future.</p>
+        </article>
+        <article class="category-card">
+          <span>06</span><h3>Philosophy</h3>
+          <p>Morality, existence and human nature.</p>
+        </article>
+        <article class="category-card">
+          <span>07</span><h3>Social issues</h3>
+          <p>Culture, education and society.</p>
+        </article>
+        <article class="category-card">
+          <span>08</span><h3>Custom topics</h3>
+          <p>Bring your own debate topic.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="content-section how-section" id="how">
+      <div class="eyebrow">THE PROCESS</div>
+      <h2>Three steps. One debate.</h2>
+      <div class="steps">
+        <div><span>01</span><h3>Join</h3><p>Enter a lobby with your invitation code.</p></div>
+        <div><span>02</span><h3>Wait</h3><p>Enter the queue and wait for selection.</p></div>
+        <div><span>03</span><h3>Debate</h3><p>Discuss the topic in your private debate room.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <a href="#" class="logo">DEBATE<span>HUB</span></a>
+    <p>Built for discussion, not hostility.</p>
+    <small>© 2026 DebateHub</small>
+  </footer>
+
+  <!-- Authentication modal -->
+  <div class="modal-overlay" id="authModal" hidden>
+    <div class="modal">
+      <button class="close-button" onclick="closeAuth()" aria-label="Close">×</button>
+      <div class="eyebrow">WELCOME TO DEBATEHUB</div>
+      <h2 id="authTitle">Create your account.</h2>
+      <p id="authDescription">Join discussions and challenge ideas.</p>
+
+      <form id="authForm">
+        <label for="username">USERNAME</label>
+        <input id="username" required minlength="3" maxlength="24"
+               autocomplete="username" placeholder="Choose a username">
+
+        <div id="emailField">
+          <label for="email">EMAIL ADDRESS</label>
+          <input id="email" type="email" autocomplete="email"
+                 placeholder="you@example.com">
+        </div>
+
+        <label for="password">PASSWORD</label>
+        <input id="password" type="password" required minlength="8"
+               autocomplete="current-password" placeholder="At least 8 characters">
+
+        <p class="message" id="authMessage"></p>
+        <button class="button primary full" id="authSubmit" type="submit">
+          Create account
+        </button>
+      </form>
+
+      <p class="switch-auth" id="authSwitch">
+        Already have an account?
+        <a href="#" onclick="showAuth('login');return false">Log in</a>
+      </p>
+      <p class="fine-print">
+        Accounts inactive for 7 days will be deactivated.
+        Account recovery and reactivation are subject to platform rules.
+      </p>
+    </div>
+  </div>
+
+  <!-- Lobby information -->
+  <section class="content-section dashboard" id="lobbyDashboard" hidden>
+    <div class="eyebrow">YOUR LOBBY</div>
+    <h2 id="lobbyTitle">Waiting room</h2>
+    <p>Invitation code: <strong id="displayLobbyCode"></strong></p>
+    <p id="queueCount">0 / 70 participants</p>
+    <div id="queueList"></div>
+    <button class="button secondary" onclick="leaveLobby()">Leave lobby</button>
+  </section>
+
+</body>
+</html>
