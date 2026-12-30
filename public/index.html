@@ -18,6 +18,7 @@
     <nav>
       <a href="#categories">Categories</a>
       <a href="#how">How it works</a>
+      <a href="#createLobby">Create lobby</a>
     </nav>
 
     <div class="nav-actions" id="navActions">
@@ -59,6 +60,7 @@
       </div>
     </section>
 
+    <!-- JOIN LOBBY -->
     <section class="content-section" id="join">
       <div class="section-heading">
         <div class="eyebrow">GET STARTED</div>
@@ -91,6 +93,87 @@
       </div>
     </section>
 
+    <!-- CREATE LOBBY -->
+    <section class="content-section" id="createLobby">
+      <div class="section-heading">
+        <div class="eyebrow">MODERATOR ACCESS</div>
+        <h2>Create a debate lobby.</h2>
+        <p>
+          Moderators can create a new lobby and invite participants
+          using its unique invitation code.
+        </p>
+      </div>
+
+      <div class="join-card">
+        <form id="createLobbyForm">
+
+          <label for="adminCode">ADMIN CREATION CODE</label>
+          <input
+            id="adminCode"
+            type="password"
+            required
+            autocomplete="off"
+            placeholder="Enter your admin creation code"
+          >
+
+          <label for="categoryId">CATEGORY ID</label>
+          <input
+            id="categoryId"
+            type="text"
+            required
+            placeholder="Paste the category UUID from Supabase"
+          >
+
+          <p class="fine-print">
+            Enter the UUID of the category from your Supabase
+            categories table.
+          </p>
+
+          <label for="customTopic">CUSTOM TOPIC (OPTIONAL)</label>
+          <input
+            id="customTopic"
+            type="text"
+            maxlength="100"
+            placeholder="Enter a custom debate topic"
+          >
+
+          <button
+            class="button primary full"
+            id="createLobbyButton"
+            type="submit"
+          >
+            Create lobby
+          </button>
+
+          <p
+            class="message"
+            id="createLobbyMessage"
+            role="status"
+            aria-live="polite"
+          ></p>
+
+        </form>
+
+        <div id="createdLobbyResult" hidden>
+          <h3>Lobby created!</h3>
+
+          <p>
+            Your invitation code:
+            <strong id="createdLobbyCode"></strong>
+          </p>
+
+          <button
+            class="button secondary"
+            id="copyLobbyCodeButton"
+            type="button"
+          >
+            Copy invitation code
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CATEGORIES -->
     <section class="content-section" id="categories">
       <div class="section-heading">
         <div class="eyebrow">EXPLORE DISCUSSIONS</div>
@@ -149,6 +232,7 @@
       </div>
     </section>
 
+    <!-- HOW IT WORKS -->
     <section class="content-section how-section" id="how">
       <div class="eyebrow">THE PROCESS</div>
       <h2>Three steps. One debate.</h2>
@@ -175,13 +259,14 @@
     </section>
   </main>
 
+  <!-- FOOTER -->
   <footer>
     <a href="#" class="logo">DEBATE<span>HUB</span></a>
     <p>Built for discussion, not hostility.</p>
     <small>© 2026 DebateHub</small>
   </footer>
 
-  <!-- Authentication modal -->
+  <!-- AUTHENTICATION MODAL -->
   <div class="modal-overlay" id="authModal" hidden>
     <div
       class="modal"
@@ -201,6 +286,7 @@
       <div class="eyebrow">WELCOME TO DEBATEHUB</div>
 
       <h2 id="authTitle">Create your account.</h2>
+
       <p id="authDescription">
         Join discussions and challenge ideas.
       </p>
@@ -269,7 +355,7 @@
     </div>
   </div>
 
-  <!-- Lobby information -->
+  <!-- LOBBY DASHBOARD -->
   <section
     class="content-section dashboard"
     id="lobbyDashboard"
