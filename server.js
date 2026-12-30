@@ -58,8 +58,8 @@ app.use(
     contentSecurityPolicy: {
       directives: {
         ...helmet.contentSecurityPolicy.getDefaultDirectives(),
-        scriptSrc: ["'self'"],
-        scriptSrcAttr: ["'none'"]
+        "script-src": ["'self'"],
+        "script-src-attr": ["'none'"]
       }
     }
   })
