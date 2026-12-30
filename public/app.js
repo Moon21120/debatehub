@@ -1,44 +1,31 @@
 
-let authMode = "signup";
+"use strict";
+
+/* =========================================
+   DEBATEHUB — APP.JS
+   ========================================= */
+
+let authMode = "login";
 let currentLobby = null;
+let currentUser = null;
 
-function showAuth(mode) {
-  authMode = mode;
+const $ = (id) => document.getElementById(id);
 
-  const modal = document.getElementById("authModal");
-  const emailField = document.getElementById("emailField");
-
-  modal.hidden = false;
-
-  document.getElementById("authTitle").textContent =
-    mode === "signup" ? "Create your account." : "Welcome back.";
-
-  document.getElementById("authDescription").textContent =
-    mode === "signup"
-      ? "Join discussions and challenge ideas."
-      : "Log in to continue debating.";
-
-  document.getElementById("authSubmit").textContent =
-    mode === "signup" ? "Create account" : "Log in";
-
-  document.getElementById("password").autocomplete =
-    mode === "signup" ? "new-password" : "current-password";
-
-  emailField.hidden = mode !== "signup";
-
-  document.getElementById("authMessage").textContent = "";
-  document.getElementById("authModal").setAttribute("aria-hidden", "false");
-}
-
-function closeAuth() {
-  document.getElementById("authModal").hidden = true;
-}
+/* =========================================
+   API
+   ========================================= */
 
 async function api(path, options = {}) {
   const response = await fetch(`/api${path}`, {
-    credentials: "include",
-    headers: { "Content-Type": "application/json" },
-    ...options
+    method: options.method || "GET",
+    credentials: "same-origin",
+    headers: {
+      "Content-Type": "application/json",
+      ...(options.headers || {})
+    },
+    body: options.body
+      ? JSON.stringify(options.body)
+      : undefined
   });
 
   const data = await response.json().catch(() => ({}));
@@ -50,139 +37,455 @@ async function api(path, options = {}) {
   return data;
 }
 
-document.getElementById("authForm").addEventListener("submit", async (event) => {
+/* =========================================
+   MESSAGES
+   ========================================= */
+
+function setMessage(id, message, type = "") {
+  const element = $(id);
+
+  if (!element) return;
+
+  element.textContent = message;
+  element.className = "message";
+
+  if (type) element.classList.add(type);
+}
+
+/* =========================================
+   AUTHENTICATION MODAL
+   ========================================= */
+
+function showAuth(mode = "login") {
+  authMode = mode;
+
+  const modal = $("authModal");
+  const usernameField = $("usernameField");
+  const emailField = $("emailField");
+
+  modal.hidden = false;
+  modal.setAttribute("aria-hidden", "false");
+
+  document.body.classList.add("modal-open");
+
+  const signup = mode === "signup";
+
+  usernameField.hidden = !signup;
+  $("username").required = signup;
+
+  // Email is required for BOTH login and signup.
+  emailField.hidden = false;
+  $("email").required = true;
+
+  $("authTitle").textContent = signup
+    ? "Create your account."
+    : "Welcome back.";
+
+  $("authDescription").textContent = signup
+    ? "Join discussions and challenge ideas."
+    : "Log in to continue debating.";
+
+  $("authSubmit").textContent = signup
+    ? "Create account"
+    : "Log in";
+
+  $("password").autocomplete = signup
+    ? "new-password"
+    : "current-password";
+
+  $("authMessage").textContent = "";
+
+  const switchText = signup
+    ? 'Already have an account? <a href="#" id="switchAuthButton">Log in</a>'
+    : 'Don\'t have an account? <a href="#" id="switchAuthButton">Sign up</a>';
+
+  $("authSwitch").innerHTML = switchText;
+
+  $("switchAuthButton").addEventListener("click", (event) => {
+    event.preventDefault();
+    showAuth(signup ? "login" : "signup");
+  });
+
+  $(signup ? "username" : "email").focus();
+}
+
+function closeAuth() {
+  $("authModal").hidden = true;
+  $("authModal").setAttribute("aria-hidden", "true");
+
+  document.body.classList.remove("modal-open");
+  $("authMessage").textContent = "";
+}
+
+/* =========================================
+   LOGIN AND SIGNUP
+   ========================================= */
+
+async function handleAuth(event) {
   event.preventDefault();
 
-  const message = document.getElementById("authMessage");
-  const button = document.getElementById("authSubmit");
+  const button = $("authSubmit");
+  const message = $("authMessage");
 
-  const username = document.getElementById("username").value.trim();
-  const password = document.getElementById("password").value;
-  const email = document.getElementById("email").value.trim();
+  const signup = authMode === "signup";
+
+  const email = $("email").value.trim();
+  const password = $("password").value;
+
+  const body = {
+    email,
+    password
+  };
+
+  if (signup) {
+    body.username = $("username").value.trim();
+  }
 
   message.textContent = "";
+
   button.disabled = true;
   button.textContent = "Please wait...";
 
   try {
     const result = await api(
-      authMode === "signup" ? "/auth/signup" : "/auth/login",
+      signup ? "/auth/signup" : "/auth/login",
       {
         method: "POST",
-        body: JSON.stringify({ username, password, email })
+        body
       }
     );
 
-    if (result.needsEmailVerification) {
-      message.textContent = "Check your email to verify your account.";
+    if (signup && result.needsEmailVerification) {
+      setMessage(
+        "authMessage",
+        result.message || "Check your email to verify your account.",
+        "success"
+      );
+
+      $("authForm").reset();
       return;
     }
 
-    message.textContent = "Successfully logged in!";
+    if (signup) {
+      setMessage(
+        "authMessage",
+        result.message || "Account created successfully.",
+        "success"
+      );
+
+      $("authForm").reset();
+
+      // If signup returned a session, restore it.
+      await restoreSession();
+
+      if (currentUser) closeAuth();
+
+      return;
+    }
+
+    await restoreSession();
+
+    if (!currentUser) {
+      throw new Error("Login succeeded, but your session could not be restored.");
+    }
+
     closeAuth();
-    updateNavigation(result.user);
+
+    setMessage(
+      "joinMessage",
+      `Welcome back, ${currentUser.username}!`,
+      "success"
+    );
+
   } catch (error) {
-    message.textContent = error.message;
+    setMessage("authMessage", error.message, "error");
   } finally {
     button.disabled = false;
     button.textContent = authMode === "signup"
       ? "Create account"
       : "Log in";
   }
-});
+}
 
-async function joinLobby() {
-  const code = document.getElementById("lobbyCode").value.trim();
-  const message = document.getElementById("joinMessage");
+/* =========================================
+   SESSION RESTORATION
+   ========================================= */
 
-  message.textContent = "";
-
-  if (!code) {
-    message.textContent = "Please enter a lobby code.";
-    return;
-  }
-
+async function restoreSession() {
   try {
-    const result = await api("/lobbies/join", {
-      method: "POST",
-      body: JSON.stringify({ code })
-    });
+    const result = await api("/auth/me");
 
-    currentLobby = result.lobby;
-    showLobby(result);
-  } catch (error) {
-    message.textContent = error.message;
+    currentUser = result.user || null;
+
+    updateNavigation(currentUser);
+
+    return currentUser;
+
+  } catch {
+    currentUser = null;
+    updateNavigation(null);
+
+    return null;
   }
 }
 
-function showLobby(result) {
-  const dashboard = document.getElementById("lobbyDashboard");
-  dashboard.hidden = false;
-
-  document.getElementById("lobbyTitle").textContent =
-    result.lobby.category || "Debate lobby";
-
-  document.getElementById("displayLobbyCode").textContent =
-    result.lobby.code;
-
-  document.getElementById("queueCount").textContent =
-    `${result.queueCount} / 70 participants`;
-
-  document.getElementById("queueList").textContent =
-    "You are in the waiting queue.";
-
-  dashboard.scrollIntoView({ behavior: "smooth" });
-}
-
-async function leaveLobby() {
-  try {
-    await api("/lobbies/leave", {
-      method: "POST",
-      body: JSON.stringify({ lobbyId: currentLobby.id })
-    });
-
-    currentLobby = null;
-    document.getElementById("lobbyDashboard").hidden = true;
-  } catch (error) {
-    alert(error.message);
-  }
-}
+/* =========================================
+   NAVIGATION
+   ========================================= */
 
 function updateNavigation(user) {
-  const nav = document.getElementById("navActions");
+  const nav = $("navActions");
+
+  if (!nav) return;
 
   nav.replaceChildren();
 
   if (user) {
     const label = document.createElement("span");
+
+    label.className = "nav-user";
     label.textContent = user.username;
-    nav.append(label);
+
+    nav.appendChild(label);
 
     const logout = document.createElement("button");
+
     logout.className = "button secondary";
+    logout.type = "button";
     logout.textContent = "Log out";
 
-    logout.addEventListener("click", async () => {
-      try {
-        await api("/auth/logout", { method: "POST" });
-        location.reload();
-      } catch (error) {
-        alert(error.message);
+    logout.addEventListener("click", logoutUser);
+
+    nav.appendChild(logout);
+
+    return;
+  }
+
+  const login = document.createElement("button");
+
+  login.className = "button secondary";
+  login.type = "button";
+  login.textContent = "Log in";
+
+  login.addEventListener("click", () => showAuth("login"));
+
+  const signup = document.createElement("button");
+
+  signup.className = "button primary";
+  signup.type = "button";
+  signup.textContent = "Sign up";
+
+  signup.addEventListener("click", () => showAuth("signup"));
+
+  nav.append(login, signup);
+}
+
+/* =========================================
+   LOGOUT
+   ========================================= */
+
+async function logoutUser() {
+  try {
+    await api("/auth/logout", {
+      method: "POST"
+    });
+
+    currentUser = null;
+    currentLobby = null;
+
+    $("lobbyDashboard").hidden = true;
+
+    updateNavigation(null);
+
+    setMessage(
+      "joinMessage",
+      "You have been logged out.",
+      "success"
+    );
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+/* =========================================
+   JOIN LOBBY
+   ========================================= */
+
+async function joinLobby() {
+  const code = $("lobbyCode").value.trim().toUpperCase();
+
+  if (!code) {
+    setMessage(
+      "joinMessage",
+      "Please enter a lobby code.",
+      "error"
+    );
+    return;
+  }
+
+  if (!currentUser) {
+    showAuth("login");
+
+    setMessage(
+      "authMessage",
+      "Please log in before joining a lobby.",
+      "error"
+    );
+
+    return;
+  }
+
+  const button = $("joinLobbyButton");
+
+  button.disabled = true;
+  button.textContent = "Joining...";
+
+  try {
+    const result = await api("/lobbies/join", {
+      method: "POST",
+      body: { code }
+    });
+
+    currentLobby = result.lobby;
+
+    showLobby(result);
+
+    setMessage(
+      "joinMessage",
+      "You successfully joined the lobby!",
+      "success"
+    );
+
+  } catch (error) {
+    setMessage("joinMessage", error.message, "error");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Join lobby";
+  }
+}
+
+/* =========================================
+   SHOW LOBBY
+   ========================================= */
+
+function showLobby(result) {
+  const lobby = result.lobby;
+
+  $("lobbyDashboard").hidden = false;
+
+  $("lobbyTitle").textContent =
+    lobby.category || "Debate lobby";
+
+  $("displayLobbyCode").textContent =
+    lobby.code;
+
+  $("queueCount").textContent =
+    `${result.queueCount ?? 0} / 70 participants`;
+
+  $("queueList").textContent =
+    "You are in the waiting queue. Please wait for the moderator.";
+
+  $("lobbyDashboard").scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+}
+
+/* =========================================
+   LEAVE LOBBY
+   ========================================= */
+
+async function leaveLobby() {
+  if (!currentLobby) return;
+
+  const button = $("leaveLobbyButton");
+
+  button.disabled = true;
+
+  try {
+    await api("/lobbies/leave", {
+      method: "POST",
+      body: {
+        lobbyId: currentLobby.id
       }
     });
 
-    nav.append(logout);
+    currentLobby = null;
+
+    $("lobbyDashboard").hidden = true;
+    $("queueList").textContent = "";
+    $("lobbyCode").value = "";
+
+    setMessage(
+      "joinMessage",
+      "You left the lobby.",
+      "success"
+    );
+
+  } catch (error) {
+    alert(error.message);
+  } finally {
+    button.disabled = false;
   }
 }
 
-// Restore an existing login session.
-async function restoreSession() {
-  try {
-    const result = await api("/auth/me");
-    if (result.user) updateNavigation(result.user);
-  } catch {
-    // No active session.
+/* =========================================
+   EVENT LISTENERS
+   ========================================= */
+
+$("loginButton")?.addEventListener("click", () => {
+  showAuth("login");
+});
+
+$("signupButton")?.addEventListener("click", () => {
+  showAuth("signup");
+});
+
+$("heroSignupButton")?.addEventListener("click", () => {
+  showAuth("signup");
+});
+
+$("closeAuthButton")?.addEventListener("click", closeAuth);
+
+$("authForm")?.addEventListener("submit", handleAuth);
+
+$("joinLobbyButton")?.addEventListener("click", joinLobby);
+
+$("lobbyCode")?.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    joinLobby();
   }
+});
+
+$("leaveLobbyButton")?.addEventListener("click", leaveLobby);
+
+// Close modal when clicking outside the dialog.
+$("authModal")?.addEventListener("click", (event) => {
+  if (event.target === $("authModal")) {
+    closeAuth();
+  }
+});
+
+// Escape closes the modal.
+document.addEventListener("keydown", (event) => {
+  if (
+    event.key === "Escape" &&
+    !$("authModal").hidden
+  ) {
+    closeAuth();
+  }
+});
+
+/* =========================================
+   INITIALIZATION
+   ========================================= */
+
+async function initializeApp() {
+  await restoreSession();
+
+  console.log("DebateHub loaded successfully.");
 }
 
-restoreSession();
+initializeApp();
